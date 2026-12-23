@@ -29,6 +29,14 @@ PLACEHOLDER_KEYS = ("version", "target.env", "target.branch", "target.deployed_b
 # A branch that no longer records anything. Spelled in two halves so that this file does not trip its own scan.
 RETIRED_BRANCH = "deployed/" + "prod"
 
+# Git sets GIT_DIR and more for each program that a hook starts. With them the git calls below would work on the
+# repository of the caller, so drop every variable that git itself calls local to one repository.
+GIT_LOCAL = subprocess.run(["git", "rev-parse", "--local-env-vars"], env={"PATH": os.environ["PATH"]}, check=True, capture_output=True, text=True).stdout.split()
+if "GIT_DIR" not in GIT_LOCAL:
+    sys.exit("git does not name its local variables")
+for name in GIT_LOCAL:
+    os.environ.pop(name, None)
+
 
 def fill(step_name: str, **values: str) -> str:
     run = STEPS[step_name]["run"]
